@@ -3,6 +3,7 @@
   "compilerOptions": {
     "outDir": "build-api",
     "noEmit": false,
+    "allowImportingTsExtensions": false,
     "moduleResolution": "node",
     "module": "ESNext",
     "target": "ES2020",

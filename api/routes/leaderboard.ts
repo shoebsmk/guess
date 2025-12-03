@@ -29,7 +29,7 @@ router.get('/:period', async (req, res) => {
         if (!redisClient) {
           throw new Error('Redis not configured')
         }
-        const cachedRankings = await redisClient.zRangeWithScores(cacheKey, 0, Number(limit) - 1, { rev: true })
+        const cachedRankings = await redisClient.zRangeWithScores(cacheKey, 0, Number(limit) - 1, { REV: true })
         
         if (cachedRankings.length > 0) {
           // Get user details for the cached rankings
@@ -70,14 +70,17 @@ router.get('/:period', async (req, res) => {
           .limit(Number(limit))
 
         if (attempts) {
-          rankings = attempts.map((attempt, index) => ({
-            rank: index + 1,
-            userId: attempt.user_id,
-            username: attempt.users.username,
-            totalPoints: attempt.users.total_points,
-            score: attempt.score,
-            period: 'daily'
-          }))
+          rankings = attempts.map((attempt, index) => {
+            const u = Array.isArray(attempt.users) ? attempt.users[0] : attempt.users
+            return {
+              rank: index + 1,
+              userId: attempt.user_id,
+              username: u?.username ?? 'Unknown',
+              totalPoints: u?.total_points ?? 0,
+              score: attempt.score,
+              period: 'daily'
+            }
+          })
         }
       }
     } else if (period === 'weekly') {
@@ -97,14 +100,17 @@ router.get('/:period', async (req, res) => {
         .limit(Number(limit))
 
       if (attempts) {
-        rankings = attempts.map((attempt, index) => ({
-          rank: index + 1,
-          userId: attempt.user_id,
-          username: attempt.users.username,
-          totalPoints: attempt.users.total_points,
-          score: attempt.score,
-          period: 'weekly'
-        }))
+        rankings = attempts.map((attempt, index) => {
+          const u = Array.isArray(attempt.users) ? attempt.users[0] : attempt.users
+          return {
+            rank: index + 1,
+            userId: attempt.user_id,
+            username: u?.username ?? 'Unknown',
+            totalPoints: u?.total_points ?? 0,
+            score: attempt.score,
+            period: 'weekly'
+          }
+        })
       }
     } else { // all-time
       const { data: users } = await supabase

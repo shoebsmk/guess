@@ -7,6 +7,10 @@ interface User {
   email: string
   username: string
   role: string
+  total_points?: number
+  current_streak?: number
+  longest_streak?: number
+  created_at?: string
 }
 
 interface AuthState {
