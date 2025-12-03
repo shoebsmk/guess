@@ -2,7 +2,7 @@ import express from 'express'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { supabase } from '../lib/supabase.js'
-import { authenticateToken, generateTokens } from '../middleware/auth.js'
+import { authenticateToken, generateTokens, RequestWithUser, UserClaims } from '../middleware/auth.js'
 
 const router = express.Router()
 
@@ -137,7 +137,7 @@ router.post('/refresh', async (req, res) => {
       if (!process.env.JWT_SECRET) {
         return res.status(500).json({ error: 'Server missing JWT secret' })
       }
-      const decoded = jwt.verify(refreshToken, process.env.JWT_SECRET!) as any
+      const decoded = jwt.verify(refreshToken, process.env.JWT_SECRET!) as UserClaims
       
       // Generate new tokens
       const { accessToken, refreshToken: newRefreshToken } = generateTokens(decoded)
@@ -146,7 +146,7 @@ router.post('/refresh', async (req, res) => {
         token: accessToken,
         refreshToken: newRefreshToken
       })
-    } catch (error) {
+    } catch {
       return res.status(403).json({ error: 'Invalid refresh token' })
     }
   } catch (error) {
@@ -162,7 +162,7 @@ router.post('/logout', authenticateToken, (req, res) => {
 })
 
 // Get current user
-router.get('/me', authenticateToken, async (req, res) => {
+router.get('/me', authenticateToken, async (req: RequestWithUser, res) => {
   try {
     if (!supabase) {
       return res.status(500).json({ error: 'Supabase not configured' })

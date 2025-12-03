@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { User, Trophy, TrendingUp, Clock, Calendar, Award, Edit, Save, X } from 'lucide-react'
+import { User, Trophy, TrendingUp, Clock, Award, Edit, Save, X } from 'lucide-react'
 import { useAuthStore } from '../stores/authStore'
 import { apiBase } from '../lib/config'
 
@@ -53,7 +53,7 @@ interface RecentAttempt {
 }
 
 export default function Profile() {
-  const { user, token } = useAuthStore()
+  const { token } = useAuthStore()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [stats, setStats] = useState<UserStats | null>(null)
   const [streakData, setStreakData] = useState<StreakData | null>(null)
@@ -128,10 +128,17 @@ export default function Profile() {
       if (!response.ok) {
         const raw = await response.text()
         let errorMessage = 'Failed to update profile'
-        try {
-          const errorData = raw && raw.trim().startsWith('{') ? JSON.parse(raw) : {}
-          errorMessage = errorData.error || errorMessage
-        } catch {}
+        const parsed = (() => {
+          try {
+            return raw && raw.trim().startsWith('{') ? JSON.parse(raw) : null
+          } catch {
+            return null
+          }
+        })()
+        if (parsed && typeof parsed === 'object' && 'error' in (parsed as Record<string, unknown>)) {
+          const errVal = (parsed as Record<string, unknown>)['error']
+          errorMessage = typeof errVal === 'string' ? errVal : errorMessage
+        }
         throw new Error(errorMessage)
       }
 

@@ -10,18 +10,13 @@ import express, {
 import cors from 'cors'
 import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
-import path from 'path'
 import dotenv from 'dotenv'
-import { fileURLToPath } from 'url'
 import authRoutes from './routes/auth.js'
 import challengeRoutes from './routes/challenges.js'
 import leaderboardRoutes from './routes/leaderboard.js'
 import userRoutes from './routes/users.js'
+import { connectRedis } from './lib/redis.js'
 import { supabase } from './lib/supabase.js'
-
-// for esm mode
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
 
 // load env
 dotenv.config()
@@ -53,17 +48,13 @@ app.use('/api/auth', authRoutes)
 app.use('/api/challenges', challengeRoutes)
 app.use('/api/leaderboard', leaderboardRoutes)
 app.use('/api/users', userRoutes)
-app.use('/auth', authRoutes)
-app.use('/challenges', challengeRoutes)
-app.use('/leaderboard', leaderboardRoutes)
-app.use('/users', userRoutes)
 
 /**
  * health
  */
 app.use(
   '/api/health',
-  (req: Request, res: Response, next: NextFunction): void => {
+  (req: Request, res: Response): void => {
     res.status(200).json({
       success: true,
       message: 'ok',
@@ -73,7 +64,7 @@ app.use(
 )
 app.use(
   '/health',
-  (req: Request, res: Response, next: NextFunction): void => {
+  (req: Request, res: Response): void => {
     res.status(200).json({
       success: true,
       message: 'ok',
@@ -85,7 +76,8 @@ app.use(
 /**
  * error handler middleware
  */
-app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
+app.use((error: Error, req: Request, res: Response, _next: NextFunction) => {
+  void _next
   res.status(500).json({
     success: false,
     error: 'Server internal error',
@@ -103,3 +95,6 @@ app.use((req: Request, res: Response) => {
 })
 
 export default app
+
+// initialize optional services
+connectRedis().catch(() => {})

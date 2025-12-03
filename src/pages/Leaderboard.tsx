@@ -78,12 +78,7 @@ export default function Leaderboard() {
     }
   }
 
-  const getRankColor = (rank: number) => {
-    if (rank === 1) return 'bg-gradient-to-r from-yellow-400 to-yellow-600 text-white'
-    if (rank === 2) return 'bg-gradient-to-r from-gray-300 to-gray-500 text-white'
-    if (rank === 3) return 'bg-gradient-to-r from-orange-400 to-orange-600 text-white'
-    return 'bg-white text-gray-900'
-  }
+  
 
   if (isLoading) {
     return (
@@ -173,13 +168,13 @@ export default function Leaderboard() {
               </div>
               
               <div className="divide-y divide-gray-200">
-                {rankings.map((ranking, index) => (
+                {rankings.map((ranking) => (
                   <div
-                    key={ranking.userId}
-                    className={`px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors ${
-                      user?.id === ranking.userId ? 'bg-blue-50 border-l-4 border-blue-500' : ''
-                    }`}
-                  >
+                  key={ranking.userId}
+                  className={`px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors ${
+                    user?.id === ranking.userId ? 'bg-blue-50 border-l-4 border-blue-500' : ''
+                  }`}
+                >
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center justify-center w-12 h-12">
                         {getRankIcon(ranking.rank)}

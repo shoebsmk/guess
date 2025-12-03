@@ -1,12 +1,12 @@
 import express from 'express'
 import { supabase } from '../lib/supabase.js'
-import { authenticateToken } from '../middleware/auth.js'
-import { redisClient } from '../lib/redis.js'
+import { authenticateToken, RequestWithUser } from '../middleware/auth.js'
+import { getRedisClient } from '../lib/redis.js'
 
 const router = express.Router()
 
 // Get daily challenge
-router.get('/daily', authenticateToken, async (req, res) => {
+router.get('/daily', authenticateToken, async (req: RequestWithUser, res) => {
   try {
     if (!supabase) {
       return res.status(500).json({ error: 'Supabase not configured' })
@@ -40,7 +40,7 @@ router.get('/daily', authenticateToken, async (req, res) => {
       .gte('created_at', `${today}T00:00:00Z`)
       .single()
 
-    res.json({
+  res.json({
       challenge: {
         id: challenge.id,
         title: challenge.title,
@@ -48,13 +48,13 @@ router.get('/daily', authenticateToken, async (req, res) => {
         category: challenge.category,
         difficulty: challenge.difficulty,
         time_limit: challenge.time_limit,
-        questions: challenge.questions.map((q: any) => ({
+        questions: (challenge.questions as Array<{ id: string; question_text: string; question_type: string; order_index: number; points_value: number; answers: Array<{ id: string; answer_text: string; order_index: number }> }>).map((q) => ({
           id: q.id,
           question_text: q.question_text,
           question_type: q.question_type,
           order_index: q.order_index,
           points_value: q.points_value,
-          answers: q.answers.map((a: any) => ({
+          answers: (q.answers as Array<{ id: string; answer_text: string; order_index: number }>).map((a) => ({
             id: a.id,
             answer_text: a.answer_text,
             order_index: a.order_index
@@ -175,8 +175,8 @@ router.get('/daily', authenticateToken, async (req, res) => {
       }
 
     // Limit to first 5 questions for guest
-    const limitedQuestions = (challenge.questions || [])
-      .sort((a: any, b: any) => a.order_index - b.order_index)
+    const limitedQuestions = ((challenge.questions || []) as Array<{ id: string; question_text: string; question_type: string; order_index: number; points_value: number; answers: Array<{ id: string; answer_text: string; order_index: number }> }>)
+      .sort((a, b) => a.order_index - b.order_index)
       .slice(0, 5)
 
     res.json({
@@ -187,13 +187,13 @@ router.get('/daily', authenticateToken, async (req, res) => {
         category: challenge.category,
         difficulty: challenge.difficulty,
         time_limit: challenge.time_limit,
-        questions: limitedQuestions.map((q: any) => ({
+        questions: limitedQuestions.map((q) => ({
           id: q.id,
           question_text: q.question_text,
           question_type: q.question_type,
           order_index: q.order_index,
           points_value: q.points_value,
-          answers: (q.answers || []).map((a: any) => ({
+          answers: ((q.answers || []) as Array<{ id: string; answer_text: string; order_index: number }>).map((a) => ({
             id: a.id,
             answer_text: a.answer_text,
             order_index: a.order_index
@@ -208,7 +208,7 @@ router.get('/daily', authenticateToken, async (req, res) => {
 })
 
 // Submit challenge attempt
-router.post('/:challengeId/attempt', authenticateToken, async (req, res) => {
+router.post('/:challengeId/attempt', authenticateToken, async (req: RequestWithUser, res) => {
   try {
     if (!supabase) {
       return res.status(500).json({ error: 'Supabase not configured' })
@@ -253,11 +253,11 @@ router.post('/:challengeId/attempt', authenticateToken, async (req, res) => {
     // Calculate score and validate answers
     let correctAnswers = 0
     let totalPoints = 0
-    const userAnswersData = []
+    const userAnswersData: Array<{ question_id: string; selected_answer_id: string | null; is_correct: boolean; time_spent: number }> = []
 
-    for (const question of questions) {
-      const userAnswer = answers.find((a: any) => a.questionId === question.id)
-      const correctAnswer = question.answers.find((a: any) => a.is_correct)
+    for (const question of questions as Array<{ id: string; points_value: number; answers: Array<{ id: string; is_correct?: boolean }> }>) {
+      const userAnswer = (answers as Array<{ questionId: string; selectedAnswerId: string | null; timeSpent: number }>).find((a) => a.questionId === question.id)
+      const correctAnswer = (question.answers as Array<{ id: string; is_correct?: boolean }>).find((a) => a.is_correct)
       
       if (!userAnswer) {
         // User didn't answer this question
@@ -312,7 +312,7 @@ router.post('/:challengeId/attempt', authenticateToken, async (req, res) => {
     }
 
     // Save user answers
-    const userAnswersWithAttempt = userAnswersData.map((answer: any) => ({
+    const userAnswersWithAttempt = userAnswersData.map((answer) => ({
       ...answer,
       attempt_id: attempt.id
     }))
@@ -403,6 +403,7 @@ async function updateLeaderboardCache(userId: string, score: number) {
     const weeklyKey = `leaderboard:daily:${today}`
     
     // Add to daily leaderboard (Redis sorted set)
+    const redisClient = getRedisClient()
     if (!redisClient) {
       return
     }

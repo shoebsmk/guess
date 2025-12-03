@@ -41,7 +41,6 @@ export default function Dashboard() {
   const [userAttempt, setUserAttempt] = useState<UserAttempt | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [isGuest, setIsGuest] = useState(false)
 
   useEffect(() => {
     fetchDailyChallenge()
@@ -49,7 +48,7 @@ export default function Dashboard() {
 
   const fetchDailyChallenge = async () => {
     try {
-      let data: any = null
+      let data: { challenge: DailyChallenge; userAttempt?: UserAttempt | null } | null = null
       if (token) {
         const response = await fetch(`${apiBase()}/challenges/daily`, {
           headers: {
@@ -63,7 +62,6 @@ export default function Dashboard() {
             throw new Error('Failed to fetch daily challenge')
           }
           data = await guestRes.json()
-          setIsGuest(true)
         } else if (response.ok) {
           data = await response.json()
         } else {
@@ -75,7 +73,6 @@ export default function Dashboard() {
           throw new Error('Failed to fetch daily challenge')
         }
         data = await guestRes.json()
-        setIsGuest(true)
       }
       setDailyChallenge(data.challenge)
       setUserAttempt(data.userAttempt || null)

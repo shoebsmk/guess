@@ -26,6 +26,4 @@ export const connectRedis = async () => {
   }
 }
 
-export const redisClient = client
-
-export default client
+export const getRedisClient = () => client

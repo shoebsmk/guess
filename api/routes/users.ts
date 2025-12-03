@@ -1,11 +1,11 @@
 import express from 'express'
 import { supabase } from '../lib/supabase.js'
-import { authenticateToken } from '../middleware/auth.js'
+import { authenticateToken, RequestWithUser } from '../middleware/auth.js'
 
 const router = express.Router()
 
 // Get user profile with stats
-router.get('/profile', authenticateToken, async (req, res) => {
+router.get('/profile', authenticateToken, async (req: RequestWithUser, res) => {
   try {
     if (!supabase) {
       return res.status(500).json({ error: 'Supabase not configured' })
@@ -90,7 +90,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
         longestStreak: user.longest_streak
       },
       streakData,
-      recentAttempts: recentAttempts?.map((attempt: any) => ({
+      recentAttempts: recentAttempts?.map((attempt: { id: string; score: number; correct_answers: number; total_questions: number; completion_time: number; created_at: string; challenges: Array<{ id: string; title: string; category: string; difficulty: string }> | { id: string; title: string; category: string; difficulty: string } }) => ({
         id: attempt.id,
         score: attempt.score,
         correctAnswers: attempt.correct_answers,
@@ -100,21 +100,21 @@ router.get('/profile', authenticateToken, async (req, res) => {
         challenge: (() => {
           const c = Array.isArray(attempt.challenges) ? attempt.challenges[0] : attempt.challenges
           return {
-            id: c?.id,
-            title: c?.title,
-            category: c?.category,
-            difficulty: c?.difficulty
+            id: c?.id as string,
+            title: c?.title as string,
+            category: c?.category as string,
+            difficulty: c?.difficulty as string
           }
         })()
       })) || [],
-      achievements: userAchievements?.map((ua: any) => {
+      achievements: userAchievements?.map((ua: { earned_at: string; achievements: Array<{ id: string; name: string; description: string; icon_url: string | null; points_reward: number }> | { id: string; name: string; description: string; icon_url: string | null; points_reward: number } }) => {
         const a = Array.isArray(ua.achievements) ? ua.achievements[0] : ua.achievements
         return {
-          id: a?.id,
-          name: a?.name,
-          description: a?.description,
-          iconUrl: a?.icon_url,
-          pointsReward: a?.points_reward,
+          id: a?.id as string,
+          name: a?.name as string,
+          description: a?.description as string,
+          iconUrl: (a?.icon_url as string | null) ?? null,
+          pointsReward: a?.points_reward as number,
           earnedAt: ua.earned_at
         }
       }) || []
@@ -126,7 +126,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
 })
 
 // Update user profile
-router.put('/profile', authenticateToken, async (req, res) => {
+router.put('/profile', authenticateToken, async (req: RequestWithUser, res) => {
   try {
     if (!supabase) {
       return res.status(500).json({ error: 'Supabase not configured' })
@@ -174,7 +174,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
 })
 
 // Get user's game history
-router.get('/history', authenticateToken, async (req, res) => {
+router.get('/history', authenticateToken, async (req: RequestWithUser, res) => {
   try {
     if (!supabase) {
       return res.status(500).json({ error: 'Supabase not configured' })
@@ -212,7 +212,7 @@ router.get('/history', authenticateToken, async (req, res) => {
     const totalPages = Math.ceil((count || 0) / Number(limit))
 
     res.json({
-      history: attempts?.map((attempt: any) => ({
+      history: attempts?.map((attempt: { id: string; score: number; correct_answers: number; total_questions: number; completion_time: number; created_at: string; challenges: Array<{ id: string; title: string; category: string; difficulty: string; is_daily: boolean; challenge_date: string }> | { id: string; title: string; category: string; difficulty: string; is_daily: boolean; challenge_date: string } }) => ({
         id: attempt.id,
         score: attempt.score,
         correctAnswers: attempt.correct_answers,

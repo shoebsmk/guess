@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import { apiBase } from '../lib/config'
-import { Clock, CheckCircle, XCircle, ArrowRight, Play } from 'lucide-react'
+import { Clock, CheckCircle, ArrowRight } from 'lucide-react'
 
 interface Question {
   id: string
@@ -30,7 +30,15 @@ export default function Challenge() {
   const { token } = useAuthStore()
   const navigate = useNavigate()
   
-  const [challenge, setChallenge] = useState<any>(null)
+  const [challenge, setChallenge] = useState<{
+    id: string
+    title: string
+    description: string
+    category: string
+    difficulty: string
+    time_limit: number
+    questions: Question[]
+  } | null>(null)
   const [questions, setQuestions] = useState<Question[]>([])
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([])

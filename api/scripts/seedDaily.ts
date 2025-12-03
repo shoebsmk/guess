@@ -92,10 +92,11 @@ async function main() {
     process.exit(1)
   }
 
-  const qMap = new Map<string, any>()
-  questions
-    .sort((a: any, b: any) => a.order_index - b.order_index)
-    .forEach((q: any) => qMap.set(String(q.order_index), q))
+  const qMap = new Map<string, { id: string; order_index: number }>()
+  const sortedQuestions = (questions as Array<{ id: string; order_index: number }>).sort(
+    (a, b) => a.order_index - b.order_index,
+  )
+  sortedQuestions.forEach((q) => qMap.set(String(q.order_index), q))
 
   const answersInput = [
     { question_id: qMap.get('1').id, answer_text: 'Mars', order_index: 1, is_correct: true },

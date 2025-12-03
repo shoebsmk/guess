@@ -4,5 +4,5 @@ import app from '../app'
 export const config = { runtime: 'nodejs' }
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
-  return (app as any)(req, res)
+  return (app as unknown as (req: VercelRequest, res: VercelResponse) => unknown)(req, res)
 }

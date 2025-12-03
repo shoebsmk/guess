@@ -1,6 +1,6 @@
 import express from 'express'
 import { supabase } from '../lib/supabase.js'
-import { redisClient } from '../lib/redis.js'
+import { getRedisClient } from '../lib/redis.js'
 
 const router = express.Router()
 
@@ -17,8 +17,14 @@ router.get('/:period', async (req, res) => {
       return res.status(400).json({ error: 'Invalid period. Must be daily, weekly, or all-time' })
     }
 
-    let rankings = []
-    let userRank = null
+    let rankings: Array<{
+      rank: number
+      userId: string
+      username: string
+      totalPoints: number
+      score: number
+      period: 'daily' | 'weekly' | 'all-time'
+    }> = []
 
     if (period === 'daily') {
       const today = new Date().toISOString().split('T')[0]
@@ -26,6 +32,7 @@ router.get('/:period', async (req, res) => {
       
       // Try to get from Redis cache first
       try {
+        const redisClient = getRedisClient()
         if (!redisClient) {
           throw new Error('Redis not configured')
         }
@@ -33,7 +40,7 @@ router.get('/:period', async (req, res) => {
         
         if (cachedRankings.length > 0) {
           // Get user details for the cached rankings
-          const userIds = cachedRankings.map(r => r.value)
+          const userIds = cachedRankings.map(r => String(r.value))
           const { data: users } = await supabase
             .from('users')
             .select('id, username, total_points')
@@ -43,10 +50,10 @@ router.get('/:period', async (req, res) => {
           
           rankings = cachedRankings.map((ranking, index) => ({
             rank: index + 1,
-            userId: ranking.value,
-            username: userMap.get(ranking.value)?.username || 'Unknown',
-            totalPoints: userMap.get(ranking.value)?.total_points || 0,
-            score: ranking.score,
+            userId: String(ranking.value),
+            username: userMap.get(String(ranking.value))?.username || 'Unknown',
+            totalPoints: userMap.get(String(ranking.value))?.total_points || 0,
+            score: typeof ranking.score === 'number' ? ranking.score : Number(ranking.score),
             period: 'daily'
           }))
         }
