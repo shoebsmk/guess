@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: guess-api
+    env: node
+    plan: free
+    autoDeploy: true
+    buildCommand: npm ci && npm run api:build
+    startCommand: npm run api:start
+    healthCheckPath: /api/health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: JWT_SECRET
+        sync: false

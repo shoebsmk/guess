@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "build-api",
+    "noEmit": false,
+    "moduleResolution": "node",
+    "module": "ESNext",
+    "target": "ES2020",
+    "resolveJsonModule": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "api"
+  ]
+}
